@@ -1,5 +1,9 @@
+locals {
+  resolved_ami = var.ami_id != "" ? var.ami_id : data.aws_ami.amazon_linux.id
+}
+
 resource "aws_vpc" "main_vpc" {
-  cidr_block = "10.0.0.0/16"
+  cidr_block = var.vpc_cidr
   tags = {
     Name = "main_vpc"
   }
@@ -11,8 +15,8 @@ resource "aws_internet_gateway" "main_igw" {
 
 resource "aws_subnet" "public_sub1" {
   vpc_id                  = aws_vpc.main_vpc.id
-  cidr_block              = "10.0.1.0/24"
-  availability_zone       = "us-east-1a"
+  cidr_block              = var.public_subnet_cidrs[0]
+  availability_zone       = var.availability_zones[0]
   map_public_ip_on_launch = true
   tags = {
     Name = "public_sub_1"
@@ -21,8 +25,8 @@ resource "aws_subnet" "public_sub1" {
 
 resource "aws_subnet" "public_sub2" {
   vpc_id                  = aws_vpc.main_vpc.id
-  cidr_block              = "10.0.2.0/24"
-  availability_zone       = "us-east-1b"
+  cidr_block              = var.public_subnet_cidrs[1]
+  availability_zone       = var.availability_zones[1]
   map_public_ip_on_launch = true
   tags = {
     Name = "public_sub_2"
@@ -31,8 +35,8 @@ resource "aws_subnet" "public_sub2" {
 
 resource "aws_subnet" "private_sub1" {
   vpc_id            = aws_vpc.main_vpc.id
-  cidr_block        = "10.0.3.0/24"
-  availability_zone = "us-east-1a"
+  cidr_block        = var.private_subnet_cidrs[0]
+  availability_zone = var.availability_zones[0]
   tags = {
     Name = "private_sub_1"
   }
@@ -40,8 +44,8 @@ resource "aws_subnet" "private_sub1" {
 
 resource "aws_subnet" "private_sub2" {
   vpc_id            = aws_vpc.main_vpc.id
-  cidr_block        = "10.0.4.0/24"
-  availability_zone = "us-east-1b"
+  cidr_block        = var.private_subnet_cidrs[1]
+  availability_zone = var.availability_zones[1]
   tags = {
     Name = "private_sub_2"
   }
@@ -99,8 +103,8 @@ resource "aws_security_group" "default_sg" {
 }
 
 resource "aws_instance" "app1" {
-  ami                    = "ami-0c55b159cbfafe1f0"
-  instance_type          = "t2.micro"
+  ami                    = local.resolved_ami
+  instance_type          = var.instance_type
   subnet_id              = aws_subnet.public_sub1.id
   vpc_security_group_ids = [aws_security_group.default_sg.id]
   tags = {
@@ -109,8 +113,8 @@ resource "aws_instance" "app1" {
 }
 
 resource "aws_instance" "app2" {
-  ami                    = "ami-0c55b159cbfafe1f0"
-  instance_type          = "t2.micro"
+  ami                    = local.resolved_ami
+  instance_type          = var.instance_type
   subnet_id              = aws_subnet.public_sub2.id
   vpc_security_group_ids = [aws_security_group.default_sg.id]
   tags = {
@@ -119,8 +123,8 @@ resource "aws_instance" "app2" {
 }
 
 resource "aws_instance" "db1" {
-  ami                    = "ami-0c55b159cbfafe1f0"
-  instance_type          = "t2.micro"
+  ami                    = local.resolved_ami
+  instance_type          = var.instance_type
   subnet_id              = aws_subnet.private_sub1.id
   vpc_security_group_ids = [aws_security_group.default_sg.id]
   tags = {
@@ -129,8 +133,8 @@ resource "aws_instance" "db1" {
 }
 
 resource "aws_instance" "db2" {
-  ami                    = "ami-0c55b159cbfafe1f0"
-  instance_type          = "t2.micro"
+  ami                    = local.resolved_ami
+  instance_type          = var.instance_type
   subnet_id              = aws_subnet.private_sub2.id
   vpc_security_group_ids = [aws_security_group.default_sg.id]
   tags = {
